@@ -12,7 +12,7 @@
 body {
     font-family: 'Inter', sans-serif;
     color: var(--texto);
-    background-image: linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.5)), url('darkFa.jpg');
+    background-image: linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.5)), url('../darkFa.jpg');
     background-size: cover;
     background-position: center;
     background-attachment: fixed;

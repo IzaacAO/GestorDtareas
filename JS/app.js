@@ -34,12 +34,13 @@ function validFormFieldInput(dato) {
 }
 
 
+// Un único EventListener sobre la lista de tareas (Tareas 6 y 7)
 taskList.addEventListener('click', function (event) {
 
-    const botonToggle = event.target.closest('.btn-toggle');
-    if (botonToggle !== null) {
-        const tarjeta = botonToggle.closest('.task-card');
-        const taskId = Number(tarjeta.dataset.taskId);
+    // Tarea 7: marcar como completada
+    if (event.target.classList.contains('done-button')) {
+        const parentTask = event.target.closest('.task-card');
+        const taskId = Number(parentTask.dataset.taskId);
 
         taskManager.toggleTask(taskId);
         taskManager.save();
@@ -47,10 +48,10 @@ taskList.addEventListener('click', function (event) {
         return;
     }
 
-    const botonEliminar = event.target.closest('.delete-button');
-    if (botonEliminar !== null) {
-        const tarjeta = botonEliminar.closest('.task-card');
-        const taskId = Number(tarjeta.dataset.taskId);
+    // Tarea 6: Eliminar
+    if (event.target.classList.contains('delete-button')) {
+        const parentTask = event.target.closest('.task-card');
+        const taskId = Number(parentTask.dataset.taskId);
 
         taskManager.deleteTask(taskId);
         taskManager.save();
@@ -85,7 +86,6 @@ form.addEventListener('submit', function (event) {
         taskManager.save();
         taskManager.render();
         form.reset();
-        console.log(taskManager.tasks);
     }
 });
 
