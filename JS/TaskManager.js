@@ -62,7 +62,7 @@ class TaskManager {
         }
     }
 
-    // Tarea 7, Paso 3: ahora recibe el id como primer parámetro
+    //   recibe el id como primer parametro
     createTaskHtml(id, name, description, dueDate, priority, status) {
         const prioKey = String(priority).toLowerCase();
         const statusKey = String(status).toLowerCase();
@@ -99,7 +99,7 @@ class TaskManager {
         taskList.innerHTML = '';
 
         for (const task of this.tasks) {
-            // Tarea 7, Paso 3: render() envía task.id
+            //  render envia task.id
             const html = this.createTaskHtml(
                 task.id,
                 task.name,
@@ -112,7 +112,6 @@ class TaskManager {
         }
     }
 
-    // Tarea 7, Paso 4
     getTaskById(taskId) {
         let foundTask;
 

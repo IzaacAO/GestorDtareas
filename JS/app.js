@@ -33,8 +33,6 @@ function validFormFieldInput(dato) {
     return errores;
 }
 
-
-// Un único EventListener sobre la lista de tareas (Tareas 6 y 7)
 taskList.addEventListener('click', function (event) {
 
     // Tarea 7: marcar como completada
