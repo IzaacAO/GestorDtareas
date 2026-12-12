@@ -1,3 +1,5 @@
+const API_URL = 'https://gestordtareas-api.onrender.com/api/tareas';
+
 const prioridadBadges = {
     alta: ['badge-alta', 'Alta'],
     media: ['badge-media', 'Media'],
@@ -11,58 +13,92 @@ const estadoBadges = {
 };
 
 function escapeHTML(text) {
-
     const div = document.createElement('div');
     div.textContent = text;
     return div.innerHTML;
 }
 
 function formatFecha(fecha) {
-
-    const [year, month, day] = fecha.split('-');
+    if (!fecha) {
+        return '';
+    }
+    const soloFecha = String(fecha).split('T')[0];
+    const [year, month, day] = soloFecha.split('-');
     return day + '/' + month + '/' + year;
 }
 
+function mapearDeApi(task) {
+    return {
+        id: task.id,
+        name: task.titulo,
+        description: task.descripcion,
+        dueDate: task.fechaEntrega,
+        priority: String(task.prioridad || '').toLowerCase(),
+        status: String(task.estado || '').toLowerCase()
+    };
+}
+
+function mapearParaApi(name, description, dueDate, priority, status) {
+    return {
+        titulo: name,
+        descripcion: description,
+        fechaEntrega: dueDate,
+        prioridad: String(priority || '').toUpperCase(),
+        estado: String(status || '').toUpperCase()
+    };
+}
 
 class TaskManager {
-
-    constructor(currentId = 0) {
+    constructor() {
         this.tasks = [];
-        this.currentId = currentId;
     }
 
-    addTask(name, description, dueDate, priority, status) {
-        this.currentId++;
+    async load() {
+        const res = await fetch(API_URL);
+        if (!res.ok) {
+            throw new Error('No se pudieron cargar las tareas');
+        }
+        const data = await res.json();
+        this.tasks = data.map(mapearDeApi);
+    }
 
-        this.tasks.push({
-            id: this.currentId,
-            name: name,
-            description: description,
-            dueDate: dueDate,
-            priority: priority,
-            status: status
+    async addTask(name, description, dueDate, priority, status) {
+        const res = await fetch(API_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(mapearParaApi(name, description, dueDate, priority, status))
         });
-    }
-
-    save() {
-        localStorage.setItem('tasks', JSON.stringify(this.tasks));
-        localStorage.setItem('currentId', String(this.currentId));
-    }
-
-    load() {
-        const guardadoTasks = localStorage.getItem('tasks');
-        const guardadoId = localStorage.getItem('currentId');
-
-        if (guardadoTasks !== null) {
-            this.tasks = JSON.parse(guardadoTasks);
+        if (!res.ok) {
+            throw new Error('No se pudo crear la tarea');
         }
-
-        if (guardadoId !== null) {
-            this.currentId = Number(guardadoId);
-        }
+        const creada = await res.json();
+        this.tasks.push(mapearDeApi(creada));
     }
 
-    //   recibe el id como primer parametro
+    async toggleTask(taskId) {
+        const res = await fetch(`${API_URL}/${taskId}/toggle`, {
+            method: 'PATCH'
+        });
+        if (!res.ok) {
+            throw new Error('No se pudo cambiar el estado');
+        }
+        const actualizada = await res.json();
+        const mapeada = mapearDeApi(actualizada);
+        this.tasks = this.tasks.map((task) => task.id === mapeada.id ? mapeada : task);
+    }
+
+    async deleteTask(taskId) {
+        const res = await fetch(`${API_URL}/${taskId}`, {
+            method: 'DELETE'
+        });
+        if (!res.ok) {
+            throw new Error('No se pudo eliminar la tarea');
+        }
+        this.tasks = this.tasks.filter((task) => task.id !== Number(taskId));
+    }
+
     createTaskHtml(id, name, description, dueDate, priority, status) {
         const prioKey = String(priority).toLowerCase();
         const statusKey = String(status).toLowerCase();
@@ -71,7 +107,7 @@ class TaskManager {
         const [claseEstado, textoEstado] = estadoBadges[statusKey] || ['badge-pendiente', status];
         const esCompletada = statusKey === 'completada';
 
-        const card = `
+        return `
         <div class="card task-card prioridad-${prioKey} ${esCompletada ? 'completada' : ''} mb-3" data-task-id="${id}">
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-start">
@@ -90,8 +126,6 @@ class TaskManager {
             </div>
         </div>
     `;
-
-        return card;
     }
 
     render() {
@@ -99,7 +133,6 @@ class TaskManager {
         taskList.innerHTML = '';
 
         for (const task of this.tasks) {
-            //  render envia task.id
             const html = this.createTaskHtml(
                 task.id,
                 task.name,
@@ -123,26 +156,4 @@ class TaskManager {
 
         return foundTask;
     }
-
-    // Tarea 6
-    deleteTask(taskId) {
-        const newTasks = [];
-
-        for (const task of this.tasks) {
-            if (task.id !== Number(taskId)) {
-                newTasks.push(task);
-            }
-        }
-
-        this.tasks = newTasks;
-    }
-
-    toggleTask(taskId) {
-        const task = this.getTaskById(taskId);
-
-        if (task !== undefined) {
-            task.status = task.status === 'completada' ? 'pendiente' : 'completada';
-        }
-    }
-
 }

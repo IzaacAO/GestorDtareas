@@ -7,9 +7,24 @@ const spotifyEnlace = document.getElementById('spotifyEnlace');
 const spotifyBoton = document.getElementById('spotifyBoton');
 const spotifyReproductor = document.getElementById('spotifyReproductor');
 
-taskManager.load();
-taskManager.render();
+function mostrarError(mensaje) {
+    errorAlert.innerHTML = mensaje;
+    errorAlert.classList.remove('d-none');
+}
 
+function ocultarError() {
+    errorAlert.classList.add('d-none');
+}
+
+(async () => {
+    try {
+        await taskManager.load();
+        taskManager.render();
+    } catch (error) {
+        console.error(error);
+        mostrarError('No se pudieron cargar las tareas desde el servidor.');
+    }
+})();
 
 function validFormFieldInput(dato) {
     const errores = [];
@@ -33,33 +48,38 @@ function validFormFieldInput(dato) {
     return errores;
 }
 
-taskList.addEventListener('click', function (event) {
-
-    // Tarea 7: marcar como completada
+taskList.addEventListener('click', async function (event) {
     if (event.target.classList.contains('done-button')) {
         const parentTask = event.target.closest('.task-card');
         const taskId = Number(parentTask.dataset.taskId);
 
-        taskManager.toggleTask(taskId);
-        taskManager.save();
-        taskManager.render();
+        try {
+            await taskManager.toggleTask(taskId);
+            taskManager.render();
+            ocultarError();
+        } catch (error) {
+            console.error(error);
+            mostrarError('No se pudo actualizar el estado de la tarea.');
+        }
         return;
     }
 
-    // Tarea 6: Eliminar
     if (event.target.classList.contains('delete-button')) {
         const parentTask = event.target.closest('.task-card');
         const taskId = Number(parentTask.dataset.taskId);
 
-        taskManager.deleteTask(taskId);
-        taskManager.save();
-        taskManager.render();
+        try {
+            await taskManager.deleteTask(taskId);
+            taskManager.render();
+            ocultarError();
+        } catch (error) {
+            console.error(error);
+            mostrarError('No se pudo eliminar la tarea.');
+        }
     }
 });
 
-
-form.addEventListener('submit', function (event) {
-
+form.addEventListener('submit', async function (event) {
     event.preventDefault();
 
     const data = {
@@ -73,23 +93,21 @@ form.addEventListener('submit', function (event) {
     const errores = validFormFieldInput(data);
 
     if (errores.length > 0) {
-
-        errorAlert.innerHTML = errores.join('<br>');
-        errorAlert.classList.remove('d-none');
-
+        mostrarError(errores.join('<br>'));
     } else {
-
-        errorAlert.classList.add('d-none');
-        taskManager.addTask(data.titulo, data.descripcion, data.fecha, data.prioridad, data.estado);
-        taskManager.save();
-        taskManager.render();
-        form.reset();
+        try {
+            ocultarError();
+            await taskManager.addTask(data.titulo, data.descripcion, data.fecha, data.prioridad, data.estado);
+            taskManager.render();
+            form.reset();
+        } catch (error) {
+            console.error(error);
+            mostrarError('No se pudo guardar la tarea.');
+        }
     }
 });
 
-
 spotifyBoton.addEventListener('click', function () {
-
     const enlace = spotifyEnlace.value;
     const patron = /open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|album|playlist|artist|episode|show)\/([A-Za-z0-9]+)/;
     const resultado = enlace.match(patron);
