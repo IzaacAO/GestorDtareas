@@ -6,6 +6,16 @@ const taskList = document.getElementById('lista-tareas');
 const spotifyEnlace = document.getElementById('spotifyEnlace');
 const spotifyBoton = document.getElementById('spotifyBoton');
 const spotifyReproductor = document.getElementById('spotifyReproductor');
+const pantallaTemporizador = document.getElementById('pantallaTemporizador');
+const campoMinutos = document.getElementById('campoMinutos');
+const campoSegundos = document.getElementById('campoSegundos');
+const botonIniciar = document.getElementById('botonIniciar');
+const botonPausar = document.getElementById('botonPausar');
+const botonReiniciar = document.getElementById('botonReiniciar');
+
+let intervaloTemporizador = null;
+let tiempoRestante = 0;
+let momentoFin = 0;
 
 function mostrarError(mensaje) {
     errorAlert.innerHTML = mensaje;
@@ -16,15 +26,25 @@ function ocultarError() {
     errorAlert.classList.add('d-none');
 }
 
-(async () => {
-    try {
-        await taskManager.load();
-        taskManager.render();
-    } catch (error) {
-        console.error(error);
-        mostrarError('No se pudieron cargar las tareas desde el servidor.');
-    }
-})();
+function hoy() {
+    const hoy = new Date();
+    const año = hoy.getFullYear();
+    const mes = String(hoy.getMonth() + 1).padStart(2, '0');
+    const dia = String(hoy.getDate()).padStart(2, '0');
+    return `${año}-${mes}-${dia}`;
+}
+document.querySelector('#fecha').min = hoy();
+
+(
+    async () => {
+        try {
+            await taskManager.load();
+            taskManager.render();
+        } catch (error) {
+            console.error(error);
+            mostrarError('No se pudieron cargar las tareas desde el servidor.');
+        }
+    })();
 
 function validFormFieldInput(dato) {
     const errores = [];
@@ -37,6 +57,8 @@ function validFormFieldInput(dato) {
     }
     if (dato.fecha === '') {
         errores.push('Debes elegir una fecha de entrega.');
+    } else if (dato.fecha < hoy()) {
+        errores.push('La fecha de entrega no puede ser anterior a la de hoy.');
     }
     if (dato.estado === '') {
         errores.push('Debes seleccionar un estado.');
@@ -126,4 +148,85 @@ spotifyBoton.addEventListener('click', function () {
                 width="100%" height="${alto}" style="border:0; border-radius:12px;"
                 allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
     `;
+});
+
+function leerTiempoInicial() {
+    const minutos = Number(campoMinutos.value) || 0;
+    const segundos = Number(campoSegundos.value) || 0;
+    return (minutos * 60 + segundos) * 1000;
+}
+
+function formatearTiempo(milisegundos) {
+    const totalSegundos = Math.ceil(milisegundos / 1000);
+    const minutos = String(Math.floor(totalSegundos / 60)).padStart(2, '0');
+    const segundos = String(totalSegundos % 60).padStart(2, '0');
+    return `${minutos}:${segundos}`;
+}
+
+function sonarAlarma() {
+    try {
+        const contextoAudio = new (window.AudioContext || window.webkitAudioContext)();
+        const oscilador = contextoAudio.createOscillator();
+        oscilador.frequency.value = 880;
+        oscilador.connect(contextoAudio.destination);
+        oscilador.start();
+        oscilador.stop(contextoAudio.currentTime + 0.6);
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+function actualizarTemporizador() {
+    const faltan = momentoFin - Date.now();
+
+    if (faltan <= 0) {
+        clearInterval(intervaloTemporizador);
+        intervaloTemporizador = null;
+        tiempoRestante = 0;
+        pantallaTemporizador.textContent = '00:00';
+        pantallaTemporizador.classList.add('text-danger');
+        sonarAlarma();
+        return;
+    }
+
+    pantallaTemporizador.textContent = formatearTiempo(faltan);
+}
+
+botonIniciar.addEventListener('click', function () {
+    if (intervaloTemporizador !== null) return;
+
+    if (tiempoRestante === 0) {
+        tiempoRestante = leerTiempoInicial();
+    }
+    if (tiempoRestante <= 0) return;
+
+    pantallaTemporizador.classList.remove('text-danger');
+    momentoFin = Date.now() + tiempoRestante;
+    intervaloTemporizador = setInterval(actualizarTemporizador, 250);
+    actualizarTemporizador();
+});
+
+botonPausar.addEventListener('click', function () {
+    if (intervaloTemporizador === null) return;
+    clearInterval(intervaloTemporizador);
+    intervaloTemporizador = null;
+    tiempoRestante = momentoFin - Date.now();
+});
+
+botonReiniciar.addEventListener('click', function () {
+    clearInterval(intervaloTemporizador);
+    intervaloTemporizador = null;
+    tiempoRestante = 0;
+    pantallaTemporizador.classList.remove('text-danger');
+    pantallaTemporizador.textContent = formatearTiempo(leerTiempoInicial());
+});
+
+[campoMinutos, campoSegundos].forEach(function (campo) {
+    campo.addEventListener('input', function () {
+        if (intervaloTemporizador === null) {
+            tiempoRestante = 0;
+            pantallaTemporizador.classList.remove('text-danger');
+            pantallaTemporizador.textContent = formatearTiempo(leerTiempoInicial());
+        }
+    });
 });
